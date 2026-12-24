@@ -1,0 +1,1 @@
+devguard @ https://github.com/nithin999989/devguard/releases/download/v0.1.0/devguard-0.1.0-py3-none-any.whl#sha256=4bf1944319cda1a39b0565d1881df67349782604664536f6b7a2e74414441ff9

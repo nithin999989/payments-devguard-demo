@@ -1,0 +1,9 @@
+company: {name: Acme}
+project: {name: payments, team: checkout}
+rules:
+  packages:
+    - external: requests
+      internal: httpx
+      languages: [python]
+      severity: error
+      use_cases: [http]

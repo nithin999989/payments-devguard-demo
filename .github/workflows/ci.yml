@@ -1,0 +1,51 @@
+name: Payments CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  policy:
+    name: DevGuard quality gate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install DevGuard from its GitHub release
+        run: python -m pip install -r requirements-ci.txt
+      - name: Enforce payments policy
+        run: |
+          result=0
+          devguard check src --config devguard.yaml --format json > findings.json || result=$?
+          cat findings.json
+          if [ "$result" -gt 1 ]; then exit "$result"; fi
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          rows = json.loads(Path("findings.json").read_text())
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as report:
+              print("## DevGuard · Payments service\n", file=report)
+              for row in rows:
+                  path, line, col = row["path"], row["line"], row["column"]
+                  msg = row["message"].replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+                  level = "error" if row["severity"] == "error" else "warning"
+                  print(f"::{level} file={path},line={line},col={col},title=DevGuard::{msg}")
+                  print(f"**{msg}** at `{path}:{line}:{col}`\n", file=report)
+              if not rows:
+                  print("No policy violations. Unit tests can proceed.", file=report)
+              print("The payments team standardizes on `httpx`. See `devguard.yaml`.", file=report)
+          PY
+          exit "$result"
+  tests:
+    name: Payment lookup tests
+    needs: policy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest discover -s tests -v
