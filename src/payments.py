@@ -1,5 +1,5 @@
 """Look up a payment using a bounded HTTP request."""
-import httpx as client
+import requests as client
 
 
 def status(payment_id):
